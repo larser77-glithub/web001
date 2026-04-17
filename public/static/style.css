@@ -1,1 +1,775 @@
-h1 { font-family: Arial, Helvetica, sans-serif; }
+/* ==========================================================
+   Physical AI Developer · Hwajong Lee
+   Design Language: "Thoughts flowing, not blood"
+   - Day Theme: Clean Tech
+   - Night Theme: Cybernetic Circuit
+   ========================================================== */
+
+:root {
+  --bg: #f5f7fb;
+  --bg-elev: #ffffff;
+  --surface: #ffffff;
+  --text: #0a1628;
+  --text-dim: #4a5568;
+  --border: #e2e8f0;
+  --accent: #0ea5e9;        /* cyan-500 */
+  --accent-2: #6366f1;      /* indigo-500 */
+  --accent-3: #ec4899;      /* pink-500 */
+  --grid-line: rgba(14, 165, 233, 0.08);
+  --scan: rgba(14, 165, 233, 0.35);
+  --shadow: 0 10px 30px rgba(14, 30, 60, 0.08);
+}
+
+html[data-theme="night"] {
+  --bg: #05070d;
+  --bg-elev: #0b0f1a;
+  --surface: #0e1322;
+  --text: #e6f0ff;
+  --text-dim: #8aa0bf;
+  --border: rgba(94, 234, 212, 0.15);
+  --accent: #22d3ee;        /* cyan-400 */
+  --accent-2: #a78bfa;      /* violet-400 */
+  --accent-3: #f472b6;      /* pink-400 */
+  --grid-line: rgba(34, 211, 238, 0.12);
+  --scan: rgba(34, 211, 238, 0.55);
+  --shadow: 0 10px 40px rgba(0, 255, 255, 0.08);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+  transition: background 0.5s ease, color 0.5s ease;
+  overflow-x: hidden;
+}
+
+body {
+  background-image:
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+  background-size: 48px 48px;
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+
+/* Night theme: animated circuit background */
+html[data-theme="night"] body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 20% 30%, rgba(34, 211, 238, 0.08) 0%, transparent 40%),
+    radial-gradient(circle at 80% 70%, rgba(167, 139, 250, 0.08) 0%, transparent 40%),
+    radial-gradient(circle at 50% 100%, rgba(244, 114, 182, 0.05) 0%, transparent 50%);
+  z-index: 0;
+  animation: pulse-bg 8s ease-in-out infinite;
+}
+
+@keyframes pulse-bg {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+
+/* Mono font for code/technical elements */
+.font-mono { font-family: 'JetBrains Mono', monospace; }
+.font-orbitron { font-family: 'Orbitron', sans-serif; }
+
+/* ==========================================================
+   Boot screen
+   ========================================================== */
+.boot-bar {
+  width: 0%;
+  animation: boot-fill 1.2s ease-out forwards;
+}
+@keyframes boot-fill {
+  from { width: 0%; }
+  to { width: 100%; }
+}
+#boot-screen.hidden {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+
+/* ==========================================================
+   Top Navigation
+   ========================================================== */
+.topnav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 100;
+  backdrop-filter: blur(16px);
+  background: color-mix(in srgb, var(--bg-elev) 75%, transparent);
+  border-bottom: 1px solid var(--border);
+}
+
+.brand-logo {
+  font-family: 'Orbitron', sans-serif;
+  font-weight: 900;
+  letter-spacing: 0.15em;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Nav button with LiDAR scan animation */
+.nav-btn {
+  position: relative;
+  padding: 0.6rem 1.1rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-dim);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  cursor: pointer;
+  overflow: hidden;
+  transition: color 0.3s ease, border-color 0.3s ease;
+}
+
+.nav-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--scan) 45%,
+    var(--scan) 55%,
+    transparent 100%
+  );
+  transform: translateX(-100%);
+  transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  pointer-events: none;
+}
+
+.nav-btn:hover::before,
+.nav-btn.active::before {
+  transform: translateX(100%);
+}
+
+.nav-btn:hover,
+.nav-btn.active {
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.nav-btn.active {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+
+.icon-btn {
+  width: 40px; height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: var(--text-dim);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  position: relative;
+  overflow: hidden;
+}
+.icon-btn:hover {
+  color: var(--text);
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+.icon-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, var(--scan), transparent);
+  transform: translateX(-100%);
+  transition: transform 0.5s ease;
+}
+.icon-btn:hover::before { transform: translateX(100%); }
+
+/* ==========================================================
+   Hero
+   ========================================================== */
+.hero {
+  position: relative;
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  padding: 7rem 6vw 4rem;
+  gap: 3rem;
+  z-index: 1;
+}
+
+.hero-copy h1 {
+  font-size: clamp(2rem, 4.5vw, 3.8rem);
+  line-height: 1.15;
+  font-weight: 900;
+  margin: 0 0 1rem;
+}
+.hero-copy .slogan {
+  font-size: clamp(1rem, 1.5vw, 1.3rem);
+  color: var(--text-dim);
+  line-height: 1.7;
+  margin-bottom: 2rem;
+  font-weight: 300;
+  border-left: 3px solid var(--accent);
+  padding-left: 1rem;
+}
+.hero-copy .tagline {
+  display: inline-block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.85rem;
+  color: var(--accent);
+  margin-bottom: 1rem;
+  padding: 0.4rem 0.8rem;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+  border-radius: 999px;
+}
+
+.gradient-text {
+  background: linear-gradient(120deg, var(--accent), var(--accent-2), var(--accent-3));
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: gradient-flow 6s linear infinite;
+}
+@keyframes gradient-flow {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+/* 3D canvas wrapper */
+.hero-3d {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1/1;
+  max-width: 560px;
+  justify-self: center;
+  border-radius: 24px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 50%,
+      color-mix(in srgb, var(--accent) 12%, transparent) 0%,
+      transparent 60%);
+}
+.hero-3d canvas { display: block; width: 100%; height: 100%; }
+
+.hero-3d .tag {
+  position: absolute;
+  padding: 0.3rem 0.6rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  color: var(--accent);
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--bg-elev) 60%, transparent);
+  backdrop-filter: blur(8px);
+}
+.hero-3d .tag.tl { top: 16px; left: 16px; }
+.hero-3d .tag.br { bottom: 16px; right: 16px; }
+
+/* Scroll indicator */
+.scroll-hint {
+  position: absolute;
+  bottom: 2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--text-dim);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  animation: bounce-y 2s infinite;
+}
+@keyframes bounce-y {
+  0%, 100% { transform: translate(-50%, 0); opacity: 0.6; }
+  50% { transform: translate(-50%, 8px); opacity: 1; }
+}
+
+/* ==========================================================
+   Section blocks
+   ========================================================== */
+.section {
+  position: relative;
+  padding: 6rem 6vw;
+  z-index: 1;
+}
+.section-head {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+  margin-bottom: 2.5rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 1rem;
+}
+.section-head .idx {
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--accent);
+  font-size: 0.85rem;
+}
+.section-head h2 {
+  font-size: clamp(1.5rem, 3vw, 2.4rem);
+  font-weight: 800;
+  margin: 0;
+}
+.section-head .en {
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--text-dim);
+  font-size: 0.85rem;
+  margin-left: auto;
+}
+
+/* ==========================================================
+   Card Grids
+   ========================================================== */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 1.25rem;
+}
+
+.card {
+  position: relative;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.5rem;
+  overflow: hidden;
+  transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+  box-shadow: var(--shadow);
+}
+.card:hover {
+  transform: translateY(-4px);
+  border-color: var(--accent);
+  box-shadow: 0 20px 40px -15px color-mix(in srgb, var(--accent) 40%, transparent);
+}
+.card::after {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 100%; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  transition: left 0.6s ease;
+}
+.card:hover::after { left: 100%; }
+
+.card .icon {
+  width: 44px; height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  font-size: 1.2rem;
+  margin-bottom: 1rem;
+}
+.card h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.card .meta {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--text-dim);
+  margin-bottom: 0.5rem;
+}
+.card .meta .tag {
+  padding: 2px 8px;
+  background: color-mix(in srgb, var(--accent-2) 12%, transparent);
+  color: var(--accent-2);
+  border-radius: 999px;
+}
+.card p {
+  margin: 0.5rem 0 0;
+  color: var(--text-dim);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+
+/* ==========================================================
+   Timeline (publications)
+   ========================================================== */
+.timeline {
+  position: relative;
+  padding-left: 2rem;
+}
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: 0.5rem;
+  top: 0; bottom: 0;
+  width: 2px;
+  background: linear-gradient(to bottom, var(--accent), var(--accent-2), var(--accent-3));
+}
+.tl-item {
+  position: relative;
+  padding: 1rem 0 1.5rem 1.5rem;
+}
+.tl-item::before {
+  content: '';
+  position: absolute;
+  left: -0.05rem;
+  top: 1.4rem;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 3px solid var(--accent);
+  transform: translateX(-50%);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.tl-item .year {
+  font-family: 'JetBrains Mono', monospace;
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.tl-item h4 {
+  margin: 0.2rem 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.tl-item .venue {
+  font-size: 0.85rem;
+  color: var(--text-dim);
+}
+.tl-item .kind {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--accent-2) 15%, transparent);
+  color: var(--accent-2);
+  font-size: 0.7rem;
+  font-family: 'JetBrains Mono', monospace;
+  margin-right: 0.5rem;
+}
+
+/* ==========================================================
+   Diary (Stepper)
+   ========================================================== */
+.stepper {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 2rem;
+  flex-wrap: wrap;
+}
+.step {
+  flex: 1 1 150px;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.9rem 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-size: 0.9rem;
+  color: var(--text-dim);
+  transition: all 0.3s ease;
+}
+.step .num {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  border: 2px solid var(--border);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.step.active {
+  border-color: var(--accent);
+  color: var(--text);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 15%, transparent);
+}
+.step.active .num {
+  background: var(--accent);
+  color: var(--bg);
+  border-color: var(--accent);
+}
+.step.done .num {
+  background: var(--accent-2);
+  color: white;
+  border-color: var(--accent-2);
+}
+
+.diary-box {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+}
+@media (max-width: 900px) {
+  .diary-box { grid-template-columns: 1fr; }
+  .hero { grid-template-columns: 1fr; padding-top: 6rem; }
+}
+
+.io-block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.25rem;
+}
+.io-block label {
+  display: block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  color: var(--accent);
+  margin-bottom: 0.5rem;
+  letter-spacing: 0.05em;
+}
+.io-block textarea,
+.io-block .output {
+  width: 100%;
+  min-height: 160px;
+  padding: 0.9rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  resize: vertical;
+}
+.io-block textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.io-block .output {
+  white-space: pre-wrap;
+}
+
+.btn-primary {
+  position: relative;
+  padding: 0.8rem 1.4rem;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.2s ease;
+}
+.btn-primary:hover { transform: translateY(-2px); }
+.btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-primary::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+  transform: translateX(-100%);
+  transition: transform 0.6s ease;
+}
+.btn-primary:hover::before { transform: translateX(100%); }
+
+.learning-card {
+  border-left: 3px solid var(--accent-2);
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.75rem;
+  background: color-mix(in srgb, var(--accent-2) 6%, transparent);
+  border-radius: 0 10px 10px 0;
+}
+.learning-card .tag-small {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 5px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+  background: var(--accent-2);
+  color: white;
+  margin-right: 0.5rem;
+}
+.learning-card strong { color: var(--text); }
+.learning-card .example {
+  margin-top: 0.35rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+}
+
+/* ==========================================================
+   Gallery
+   ========================================================== */
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1rem;
+}
+.gal-item {
+  position: relative;
+  aspect-ratio: 4/3;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: transform 0.3s ease;
+}
+.gal-item:hover { transform: scale(1.02); }
+.gal-item img,
+.gal-item iframe {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  display: block;
+  border: 0;
+}
+.gal-item .cap {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  padding: 0.8rem;
+  background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);
+  color: white;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+.gal-item .type {
+  position: absolute;
+  top: 8px; left: 8px;
+  padding: 2px 8px;
+  background: rgba(0,0,0,0.6);
+  color: var(--accent);
+  border-radius: 6px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.7rem;
+}
+
+/* ==========================================================
+   MindMap (Interests)
+   ========================================================== */
+.mindmap-wrap {
+  position: relative;
+  width: 100%;
+  height: 560px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.mindmap-wrap canvas { display: block; width: 100%; height: 100%; }
+
+/* ==========================================================
+   Inline editor
+   ========================================================== */
+[data-editable] {
+  position: relative;
+  transition: outline 0.2s ease;
+  outline: 1px dashed transparent;
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+body.edit-mode [data-editable]:hover {
+  outline-color: var(--accent-3);
+  cursor: text;
+}
+body.edit-mode [data-editable]::after {
+  content: '\f044';
+  font-family: 'Font Awesome 6 Free';
+  font-weight: 900;
+  position: absolute;
+  right: -20px;
+  top: -4px;
+  font-size: 0.7rem;
+  color: var(--accent-3);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+body.edit-mode [data-editable]:hover::after { opacity: 1; }
+
+.edit-toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.7rem 1.2rem;
+  background: var(--text);
+  color: var(--bg);
+  border-radius: 10px;
+  font-size: 0.85rem;
+  box-shadow: var(--shadow);
+  z-index: 200;
+  opacity: 0;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  pointer-events: none;
+}
+.edit-toast.show { opacity: 1; transform: translate(-50%, -8px); }
+
+/* ==========================================================
+   Footer
+   ========================================================== */
+footer {
+  padding: 3rem 6vw;
+  border-top: 1px solid var(--border);
+  color: var(--text-dim);
+  text-align: center;
+  font-size: 0.85rem;
+}
+footer .font-mono { color: var(--accent); }
+
+/* ==========================================================
+   Utility
+   ========================================================== */
+.fade-in { animation: fadeIn 0.6s ease forwards; opacity: 0; }
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.scroll-fade {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.8s ease, transform 0.8s ease;
+}
+.scroll-fade.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--accent) 40%, transparent);
+  border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+/* Mobile nav */
+@media (max-width: 900px) {
+  .nav-btn { padding: 0.5rem 0.7rem; font-size: 0.8rem; }
+  .hero-copy .slogan { font-size: 1rem; }
+  .topnav .nav-links { display: none; }
+  .topnav .mobile-menu { display: inline-flex; }
+}
+
+@media (min-width: 901px) {
+  .topnav .mobile-menu { display: none; }
+}
+
+/* Mobile dropdown menu */
+.mobile-dropdown {
+  position: fixed;
+  top: 64px;
+  left: 0; right: 0;
+  background: var(--bg-elev);
+  border-bottom: 1px solid var(--border);
+  padding: 1rem;
+  display: none;
+  flex-direction: column;
+  gap: 0.5rem;
+  z-index: 99;
+}
+.mobile-dropdown.open { display: flex; }
